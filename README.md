@@ -39,7 +39,7 @@ It works with:
 You need Linux with Python 3.9+ and the GTK 3 Python bindings. Most desktop distributions ship them already.
 
 ```bash
-git clone <repo-url> altruist-bot
+git clone https://github.com/Baronvonbonbon/altruist-bot.git
 cd altruist-bot
 ./install.sh --autostart     # or just ./install.sh
 ```
