@@ -53,6 +53,7 @@ DEFAULTS = {
     "day_night": True,      # sleepy at night (sun position if location known)
     "tray": True,
     "dismiss_hint": False,  # first-dismiss notification already shown
+    "appearance": {},       # skin, colors and AQI scale; see theme.apply_palette
 }
 
 ROWS = [  # key, label, unit, decimals
@@ -129,6 +130,7 @@ class BotWindow(Gtk.Window):
     def __init__(self, application=None):
         super().__init__(title="Altruist Bot", application=application)
         self.cfg = load_config()
+        theme.apply_palette(self.cfg["appearance"])
         self.srcs = [sources.source_from_dict(d) for d in self.cfg["sources"]]
         self.robot = Robot()
         self.t0 = time.monotonic()
@@ -577,12 +579,12 @@ class BotWindow(Gtk.Window):
         if layout == "mini":
             if not self.composited:
                 rrect(cr, 2, 2, w - 4, h - 4, 18)
-                cr.set_source_rgb(0.07, 0.09, 0.13)
+                cr.set_source_rgb(*theme.PAL["card"])
                 cr.fill()
             self.robot.draw(cr, w / 2, 84, 0.6, st)
         else:
             rrect(cr, 3, 3, w - 6, h - 6, 22)
-            bg = (0.05, 0.06, 0.10) if self.night else (0.07, 0.09, 0.13)
+            bg = theme.PAL["card_night" if self.night else "card"]
             cr.set_source_rgba(*bg, 0.86 if self.composited else 1)
             cr.fill_preserve()
             glow = (0.35 + 0.2 * math.sin(t * 1.5)) * night_dim
@@ -667,12 +669,12 @@ class BotWindow(Gtk.Window):
                 cr.move_to(x, y - g); cr.line_to(x, y + g)
             cr.stroke()
 
-    def _text(self, cr, x, y, txt, size, rgb=(0.9, 0.93, 0.97), bold=False, align=0, alpha=1):
+    def _text(self, cr, x, y, txt, size, rgb=None, bold=False, align=0, alpha=1):
         cr.select_font_face("Sans", 0, 1 if bold else 0)
         cr.set_font_size(size)
         ext = cr.text_extents(txt)
         cr.move_to(x - ext.x_advance * align, y)
-        cr.set_source_rgba(*rgb, alpha)
+        cr.set_source_rgba(*(theme.ink(rgb) if rgb else theme.PAL["text"]), alpha)
         cr.show_text(txt)
         return ext.x_advance
 
@@ -692,7 +694,7 @@ class BotWindow(Gtk.Window):
             self._text(cr, x0, 60, "Hi! I need a sensor.", 15, bold=True)
             for i, line in enumerate(["Right-click me and choose", "“Find sensors…” to pick one",
                                       "on your network or nearby."]):
-                self._text(cr, x0, 92 + i * 18, line, 11, (0.7, 0.75, 0.82))
+                self._text(cr, x0, 92 + i * 18, line, 11, theme.PAL["label"])
             return
         dim = 0.45 if st["offline"] else 1.0
         # header
@@ -729,7 +731,7 @@ class BotWindow(Gtk.Window):
                 if aqi <= edges[i + 1]:
                     pos = (i + (aqi - edges[i]) / (edges[i + 1] - edges[i])) * bw / 6
                     break
-            cr.set_source_rgb(1, 1, 1)
+            cr.set_source_rgb(*theme.PAL["text"])
             cr.move_to(bx + pos, by - 1)
             cr.line_to(bx + pos - 4, by - 7)
             cr.line_to(bx + pos + 4, by - 7)
@@ -747,7 +749,7 @@ class BotWindow(Gtk.Window):
             cr.set_source_rgba(*c, dim)
             cr.arc(x0 + 3, y - 4, 3, 0, math.tau)
             cr.fill()
-            self._text(cr, x0 + 11, y, label, 10, (0.7, 0.75, 0.82))
+            self._text(cr, x0 + 11, y, label, 10, theme.PAL["label"])
             txt = f"{v:.{dec}f}"
             if key == "noise" and self.vals.get("noise_max") is not None:
                 txt += f"/{self.vals['noise_max']:.0f}"
@@ -778,6 +780,7 @@ class BotWindow(Gtk.Window):
     def _spark(self, cr, x, y, w, h, pts, c, dim):
         if len(pts) < 2:
             return
+        c = theme.ink(c)
         t1 = time.time()
         t0 = t1 - SPARK_SECS
         vs = [v for _, v in pts]
@@ -805,7 +808,7 @@ class BotWindow(Gtk.Window):
         cr.fill()
 
     def _footer(self, cr, x0, x1, y, dim):
-        cr.set_source_rgba(1, 1, 1, 0.08)
+        cr.set_source_rgba(*theme.PAL["text"], 0.1)
         cr.rectangle(x0, y - 14, x1 - x0, 1)
         cr.fill()
         x = x0
@@ -1091,6 +1094,7 @@ class BotWindow(Gtk.Window):
         m.append(bm)
         check("Always on top", self.cfg["on_top"], lambda on: self.set_opt("on_top", on))
         check("Start on login", os.path.exists(AUTOSTART), self.set_autostart)
+        item("Colors…", self.dlg_colors)
         item("Settings…", self.dlg_settings)
         item("About", self.dlg_about)
         m.append(Gtk.SeparatorMenuItem())
@@ -1400,6 +1404,163 @@ class BotWindow(Gtk.Window):
             self.cfg["offline_alert"] = o.get_active()
             self.save_config()
             self.restart_polling()
+        d.destroy()
+
+    def dlg_colors(self):
+        """Pick a robot skin and AQI scale, or any individual color, with live preview."""
+        before = json.loads(json.dumps(self.cfg["appearance"]))
+        look = json.loads(json.dumps(before))
+        d, box = self._dialog("Altruist Bot colors", "Save")
+        d.add_button("Reset", 1)
+        busy = [False]               # suppress feedback while filling widgets
+
+        def rgba(c):
+            return Gdk.RGBA(c[0], c[1], c[2], 1)
+
+        def tup(btn):
+            c = btn.get_rgba()
+            return [round(c.red, 3), round(c.green, 3), round(c.blue, 3)]
+
+        def preview():
+            theme.apply_palette(look)
+            self.tray and self.tray.update_skin()
+            self.update_tray()
+            self.area.queue_draw()
+
+        def combo(options, active):
+            cb = Gtk.ComboBoxText()
+            for key, (label, _) in options.items():
+                cb.append(key, label)
+            cb.append("custom", "Custom")
+            cb.set_active_id(active)
+            return cb
+
+        grid = Gtk.Grid(column_spacing=12, row_spacing=6)
+        box.add(grid)
+        row = [0]
+
+        def heading(text):
+            lb = Gtk.Label(xalign=0)
+            lb.set_markup(f"<b>{text}</b>")
+            grid.attach(lb, 0, row[0], 2, 1)
+            row[0] += 1
+
+        def labeled(text, widget):
+            grid.attach(Gtk.Label(label=text, xalign=0), 0, row[0], 1, 1)
+            grid.attach(widget, 1, row[0], 1, 1)
+            row[0] += 1
+
+        heading("Robot")
+        skin = combo(theme.SKINS, look.get("skin", "silver") if not any(
+            look.get(k) for k in theme.SKIN_KEYS) else "custom")
+        labeled("Style", skin)
+        parts = {}
+        for key, text in (("body", "Body"), ("trim", "Arms, ears and antenna"),
+                          ("screen", "Face screen"), ("card", "Panel background")):
+            b = Gtk.ColorButton(rgba=rgba(theme.PAL[key]))
+            parts[key] = b
+            labeled(text, b)
+        face_auto = Gtk.CheckButton(label="Eyes match the AQI color")
+        face_auto.set_active(not look.get("face"))
+        face = Gtk.ColorButton(rgba=rgba(look.get("face") or (0.45, 0.85, 1.0)))
+        face.set_sensitive(bool(look.get("face")))
+        fb = Gtk.Box(spacing=8)
+        fb.add(face_auto)
+        fb.add(face)
+        labeled("Eyes and mouth", fb)
+
+        heading("AQI colors")
+        scale = combo(theme.AQI_SCALES, "custom" if look.get("aqi_colors")
+                      else look.get("aqi_scale", "epa"))
+        labeled("Scale", scale)
+        levels = []
+        for _mx, label, c in sources.AQI_LEVELS:
+            b = Gtk.ColorButton(rgba=rgba(c))
+            levels.append(b)
+            labeled(label, b)
+        note = Gtk.Label(xalign=0, wrap=True, max_width_chars=44)
+        note.set_markup("<small>The AQI colors also tint the robot's mood, the panel and the "
+                        "tray icon.</small>")
+        grid.attach(note, 0, row[0], 2, 1)
+
+        def fill():
+            busy[0] = True
+            for k, b in parts.items():
+                b.set_rgba(rgba(theme.PAL[k]))
+            for b, (_, _, c) in zip(levels, sources.AQI_LEVELS):
+                b.set_rgba(rgba(c))
+            busy[0] = False
+
+        def on_skin(cb):
+            if busy[0] or cb.get_active_id() == "custom":
+                return
+            for k in theme.SKIN_KEYS:
+                look.pop(k, None)
+            look["skin"] = cb.get_active_id()
+            preview()
+            fill()
+
+        def on_part(_b):
+            if busy[0]:
+                return
+            for k, b in parts.items():
+                look[k] = tup(b)
+            busy[0] = True
+            skin.set_active_id("custom")
+            busy[0] = False
+            preview()
+
+        def on_face(*_):
+            face.set_sensitive(not face_auto.get_active())
+            look["face"] = None if face_auto.get_active() else tup(face)
+            preview()
+
+        def on_scale(cb):
+            if busy[0] or cb.get_active_id() == "custom":
+                return
+            look.pop("aqi_colors", None)
+            look["aqi_scale"] = cb.get_active_id()
+            preview()
+            fill()
+
+        def on_level(_b):
+            if busy[0]:
+                return
+            look["aqi_colors"] = [tup(b) for b in levels]
+            busy[0] = True
+            scale.set_active_id("custom")
+            busy[0] = False
+            preview()
+
+        skin.connect("changed", on_skin)
+        scale.connect("changed", on_scale)
+        face_auto.connect("toggled", on_face)
+        face.connect("color-set", on_face)
+        for b in parts.values():
+            b.connect("color-set", on_part)
+        for b in levels:
+            b.connect("color-set", on_level)
+        d.show_all()
+        while True:
+            r = d.run()
+            if r == 1:                       # Reset: back to defaults, keep dialog open
+                look.clear()
+                busy[0] = True
+                skin.set_active_id("silver")
+                scale.set_active_id("epa")
+                face_auto.set_active(True)
+                busy[0] = False
+                preview()
+                fill()
+                continue
+            break
+        if r == Gtk.ResponseType.OK:
+            self.cfg["appearance"] = {k: v for k, v in look.items() if v is not None}
+            self.save_config()
+        else:
+            look.clear()
+            look.update(before)
+            preview()
         d.destroy()
 
     def dlg_about(self):

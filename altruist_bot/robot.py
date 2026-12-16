@@ -595,7 +595,7 @@ class Robot:
         cr.set_source_rgba(0.95, 0.92, 0.7, 0.85)   # crescent moon
         cr.arc(-78, -112, 10, 0, TAU)
         cr.fill()
-        cr.set_source_rgba(0.07, 0.09, 0.13, 1)   # bite out of the moon (card color)
+        cr.set_source_rgb(*theme.PAL["card_night"])   # bite out of the moon
         cr.arc(-73, -116, 9, 0, TAU)
         cr.fill()
         for i, (x, y) in enumerate(((-55, -128), (70, -118), (82, -88), (-88, -80))):
@@ -696,7 +696,7 @@ class Robot:
     def _metal(self, cr, y0, y1, st):
         import cairo
         g = cairo.LinearGradient(0, y0, 0, y1)
-        top, bot = (0.86, 0.90, 0.95), (0.58, 0.64, 0.74)
+        top, bot = theme.PAL["body"], theme.PAL["body_dark"]
         temp = st.get("temperature")
         tint = (0.70, 0.85, 1.0) if temp is not None and temp < 0 else \
             (1.0, 0.65, 0.45) if temp is not None and temp > 30 else None
@@ -728,25 +728,25 @@ class Robot:
             ex = sx + side * math.sin(arm) * 34
             ey = sy + math.cos(arm) * 34
         cr.set_line_cap(1)
-        cr.set_source_rgb(0.45, 0.50, 0.60)
+        cr.set_source_rgb(*theme.PAL["trim"])
         cr.set_line_width(9)
         mx, my = (sx + ex) / 2 + side * 4, (sy + ey) / 2
         cr.move_to(sx, sy)
         cr.curve_to(mx, my, mx, my, ex, ey)
         cr.stroke()
-        cr.set_source_rgb(0.80, 0.84, 0.90)
+        cr.set_source_rgb(*theme.PAL["hand"])
         cr.arc(ex, ey, 7, 0, TAU)
         cr.fill()
 
     def _body(self, cr, st, P):
         col = st["color"]
-        cr.set_source_rgb(0.45, 0.50, 0.60)
+        cr.set_source_rgb(*theme.PAL["trim"])
         cr.rectangle(-9, 2, 18, 12)
         cr.fill()
         # feet (can lift independently)
         for side, key in ((-1, "foot_r"), (1, "foot_l")):
             rrect(cr, side * 26 - 13, 82 - P[key], 26, 12, 6)
-            cr.set_source_rgb(0.40, 0.45, 0.55)
+            cr.set_source_rgb(*theme.PAL["foot"])
             cr.fill()
         rrect(cr, -44, 10, 88, 74, 18)
         self._metal(cr, 10, 84, st)
@@ -755,7 +755,7 @@ class Robot:
         cr.set_line_width(1.5)
         cr.stroke()
         rrect(cr, -30, 24, 60, 36, 7)
-        cr.set_source_rgb(0.08, 0.10, 0.15)
+        cr.set_source_rgb(*theme.PAL["screen"])
         cr.fill()
         noise = st.get("noise")
         amp = 0.15 if noise is None or st.get("offline") else min(1.0, max(0.1, (noise - 30) / 50))
@@ -781,7 +781,7 @@ class Robot:
         tipy = -118 + math.sin(c * 10) * 4 * spin
         if st.get("look") is not None:
             tipy -= 3                     # perk up when someone's near
-        cr.set_source_rgb(0.45, 0.50, 0.60)
+        cr.set_source_rgb(*theme.PAL["trim"])
         cr.set_line_width(3)
         cr.move_to(0, -96)
         cr.curve_to(0, -106, tipx * 0.6, -110, tipx, tipy)
@@ -813,7 +813,7 @@ class Robot:
         self._antenna(cr, st, P)
         for side in (-1, 1):
             rrect(cr, side * 72 - 7, -62, 14, 30, 5)
-            cr.set_source_rgb(0.45, 0.50, 0.60)
+            cr.set_source_rgb(*theme.PAL["trim"])
             cr.fill()
         rrect(cr, -68, -98, 136, 96, 26)
         self._metal(cr, -98, -2, st)
@@ -833,7 +833,7 @@ class Robot:
 
         rrect(cr, -56, -86, 112, 72, 16)
         flash = lvl >= 5 and int(self.clock * 2) % 2 == 0 and not offline
-        cr.set_source_rgb(0.25, 0.05, 0.08) if flash else cr.set_source_rgb(0.06, 0.08, 0.13)
+        cr.set_source_rgb(0.25, 0.05, 0.08) if flash else cr.set_source_rgb(*theme.PAL["screen"])
         cr.fill_preserve()
         g = cairo.LinearGradient(0, -86, 0, -14)
         g.add_color_stop_rgba(0, 1, 1, 1, 0.07)
@@ -841,7 +841,7 @@ class Robot:
         cr.set_source(g)
         cr.fill()
 
-        face = theme.GREY if offline else st["color"]
+        face = theme.GREY if offline else (theme.PAL["face"] or st["color"])
         if st.get("night") and not offline:
             face = theme.lerp(face, (0.5, 0.55, 0.75), 0.3)
         if number:
@@ -943,7 +943,7 @@ class Robot:
                 cr.arc(ex + ox + 3, ey + oy - 3, 2.6, 0, TAU)
                 cr.fill()
                 if eyes == "half":     # sleepy lid
-                    cr.set_source_rgb(0.06, 0.08, 0.13)
+                    cr.set_source_rgb(*theme.PAL["screen"])
                     cr.rectangle(ex + ox - r - 1, ey + oy - r - 1, 2 * r + 2, r + 1)
                     cr.fill()
                     cr.set_source_rgb(*face)

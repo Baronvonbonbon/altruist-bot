@@ -38,6 +38,9 @@ It works with:
 - **Speech bubbles** with short tips from your data, for example "PM2.5 is rising...", "Pressure dropping. Storm?" or "Great air! Open a window?".
 - **Day and night.** After sunset at your location it gets sleepy: dimmer colors, a moon and stars, slow blinks and dozing. It wakes up with a stretch in the morning.
 - **Minimize, hide and tray.** Minimize it to a small floating head that shows the AQI number. Hide it completely and it keeps watching, then pops back on any alert. A tray icon shows the AQI in color (XApp on Cinnamon, MATE and Xfce; AppIndicator elsewhere).
+- **Your colors.** Pick a robot style (classic silver, gold, bubblegum, mint, ocean, retro, midnight, or a light "paper" panel) or set the body, trim, screen, panel and eye colors yourself. The AQI scale has presets too, including a colorblind-friendly one, and each of the six levels can be any color you like.
+
+  ![Robot styles and AQI color scales](docs/skins.png)
 - **Alerts.** A desktop notification and a red "!" when AQI or noise crosses your threshold, or when a sensor goes offline.
 - **Desktop widget behavior.**
   - Frameless and transparent. Drag it anywhere.
@@ -89,7 +92,7 @@ On first launch the robot asks for a sensor. The finder scans your local network
 | Drag | Move the widget |
 | Scroll | Next / previous sensor |
 | Double-click | Open the sensor's web page or map |
-| Right-click | Menu: sensors, minimize/hide, find, refresh, size, details panel, Behavior (eyes follow cursor, pet mode, speech bubbles, day/night, tray icon), on top, autostart, settings |
+| Right-click | Menu: sensors, minimize/hide, find, refresh, size, details panel, Behavior (eyes follow cursor, pet mode, speech bubbles, day/night, tray icon), on top, autostart, colors, settings |
 | Tray icon | Click to show or hide the robot; right-click for the menu |
 
 Only one copy runs at a time. Launching Altruist Bot again brings a hidden robot back.

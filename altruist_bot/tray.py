@@ -12,13 +12,17 @@ import cairo
 import gi
 from gi.repository import GLib, Gtk
 
+from . import theme
+
 APP = "altruist-bot"
 CACHE = os.path.join(GLib.get_user_cache_dir(), APP)
 
 
 def icon_path(rgb, offline=False):
     """Render (and cache) a 48px robot-head icon tinted with the AQI color."""
-    key = "off" if offline else "".join(f"{int(c * 255):02x}" for c in rgb)
+    hexs = lambda c: "".join(f"{int(x * 255):02x}" for x in c)   # noqa: E731
+    skin = "".join(hexs(theme.PAL[k]) for k in ("body", "trim", "screen"))
+    key = ("off" if offline else hexs(rgb)) + "-" + skin
     path = os.path.join(CACHE, f"tray-{key}.png")
     if os.path.exists(path):
         return path
@@ -29,16 +33,16 @@ def icon_path(rgb, offline=False):
     cr.set_source_rgb(*col)                       # antenna
     cr.arc(24, 6, 4, 0, math.tau)
     cr.fill()
-    cr.set_source_rgb(0.75, 0.8, 0.88)
+    cr.set_source_rgb(*theme.PAL["trim"])
     cr.rectangle(23, 8, 2, 6)
     cr.fill()
     _rr(cr, 4, 13, 40, 31, 9)                     # head
-    cr.set_source_rgb(0.78, 0.82, 0.9)
+    cr.set_source_rgb(*theme.PAL["body"])
     cr.fill()
     _rr(cr, 8, 17, 32, 23, 6)                     # screen
-    cr.set_source_rgb(0.07, 0.09, 0.14)
+    cr.set_source_rgb(*theme.PAL["screen"])
     cr.fill()
-    cr.set_source_rgb(*col)                       # eyes
+    cr.set_source_rgb(*(theme.PAL["face"] or col) if not offline else col)   # eyes
     for x in (17, 31):
         cr.arc(x, 27, 3.6, 0, math.tau)
         cr.fill()
@@ -124,6 +128,10 @@ class Tray:
             self.impl.set_label(label, "000")
             self.impl.set_title(tooltip)
             self._refresh_menu()
+
+    def update_skin(self):
+        """Colors changed: force the next update() to redraw the icon."""
+        self._last = None
 
     def set_visible(self, on):
         if self.kind == "xapp":

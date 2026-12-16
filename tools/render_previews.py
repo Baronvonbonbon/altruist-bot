@@ -23,7 +23,7 @@ gi.require_version("Gtk", "3.0")
 import cairo  # noqa: E402
 from gi.repository import GLib  # noqa: E402
 
-from altruist_bot import app, sources  # noqa: E402
+from altruist_bot import app, sources, theme  # noqa: E402
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs")
 os.makedirs(out, exist_ok=True)
@@ -73,4 +73,33 @@ for i, (name, v) in enumerate(cases):
     sc.set_source_surface(surf, (i % 2) * W, (i // 2) * H)
     sc.paint()
 sheet.write_to_png(os.path.join(out, "moods.png"))
+
+# color skins and AQI scales
+looks = [dict(skin=k) for k in theme.SKINS] + [
+    dict(skin="silver", aqi_scale="colorblind"),
+    dict(skin="retro", aqi_scale="neon", face=[0.4, 1, 0.5]),
+    dict(skin="bubblegum", aqi_scale="pastel")]
+SW, SH = W // 2, H // 2
+sheet = cairo.ImageSurface(cairo.FORMAT_ARGB32, SW * 4, SH * 3)
+sc = cairo.Context(sheet)
+for i, look in enumerate(looks):
+    theme.apply_palette(look)
+    v = dict(base, pm25=[3, 20, 45, 90][i % 4], pm10=30)
+    v["aqi"] = sources.compute_aqi(v["pm25"], v["pm10"])
+    w.vals, w.last_ok, w.fails = v, now - 12, 0
+    w.robot = app.Robot()
+    w.robot.next_action = 1e9
+    st = w.robot_state()
+    for k in range(60):
+        w.robot.step(0.05, st)
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    w.on_draw(None, cairo.Context(surf))
+    sc.save()
+    sc.translate((i % 4) * SW, (i // 4) * SH)
+    sc.scale(0.5, 0.5)
+    sc.set_source_surface(surf, 0, 0)
+    sc.paint()
+    sc.restore()
+sheet.write_to_png(os.path.join(out, "skins.png"))
+theme.apply_palette()
 print("wrote previews to", out)

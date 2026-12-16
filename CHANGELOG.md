@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-16)
+
+- Colors: choose from eight robot styles or pick the body, trim, screen, panel and eye colors yourself, with a live preview (right-click → Colors…).
+- AQI color scales: US EPA, colorblind-friendly, pastel, neon, or six custom colors. The robot's mood, the panel and the tray icon all follow them.
+- Light panels darken the reading colors so they stay readable.
+
 ## 0.2.0 (2026-12-16)
 
 - About 20 idle actions chosen by mood and time of day, with eye saccades, blink variety, a spring-physics antenna and particles (notes, confetti, puffs, z's).
