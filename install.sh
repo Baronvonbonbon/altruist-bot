@@ -42,6 +42,16 @@ EOF
     exit 1
 fi
 command -v notify-send >/dev/null || echo "Note: notify-send not found; alerts will only show on the robot."
+if ! "$PY" -c 'import gi
+for n, v in (("XApp", "1.0"), ("AyatanaAppIndicator3", "0.1")):
+    try:
+        gi.require_version(n, v); break
+    except ValueError:
+        pass
+else:
+    raise SystemExit(1)' 2>/dev/null; then
+    echo "Note: no tray library found, so the tray icon is disabled. On Debian/Ubuntu/Pop!_OS: sudo apt install gir1.2-ayatanaappindicator3-0.1"
+fi
 
 mkdir -p "$APPS"
 "$PY" "$DIR/run.py" --install-launcher

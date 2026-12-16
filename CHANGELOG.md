@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-16)
 
 - About 20 idle actions chosen by mood and time of day, with eye saccades, blink variety, a spring-physics antenna and particles (notes, confetti, puffs, z's).
 - Poke reactions (giggle, wobble, surprise, spin, dizzy), plus a startle on AQI jumps and a celebration when the air recovers.
@@ -11,7 +11,7 @@
 - Tray icon with the AQI number in color (XApp or Ayatana AppIndicator).
 - Single instance: launching again shows the hidden robot.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-14)
 
 First public version.
 

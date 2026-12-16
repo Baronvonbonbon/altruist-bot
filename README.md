@@ -66,7 +66,7 @@ The installer checks the dependencies and tells you which package to install if 
 | Arch | `sudo pacman -S python-gobject python-cairo gtk3` |
 | openSUSE | `sudo zypper install python3-gobject python3-gobject-cairo typelib-1_0-Gtk-3_0` |
 
-📍 *Use my location* also needs the GeoClue 2 typelib (`gir1.2-geoclue-2.0` / `geoclue2`). Alerts use `notify-send` (`libnotify-bin`).
+📍 *Use my location* also needs the GeoClue 2 typelib (`gir1.2-geoclue-2.0` / `geoclue2`). Alerts use `notify-send` (`libnotify-bin`). The tray icon needs `gir1.2-xapp-1.0` (Cinnamon, MATE, Xfce) or `gir1.2-ayatanaappindicator3-0.1` (GNOME, Pop!_OS, KDE, others).
 </details>
 
 Uninstall with `./install.sh --uninstall`.
@@ -99,6 +99,7 @@ Settings are in `~/.config/altruist-bot/config.json`. History is in `~/.local/sh
 ## Notes and limits
 
 - **Wayland:** the robot works, but GNOME on Wayland ignores "always on top" and "show on all workspaces". Wayland doesn't let apps move their own windows or read the global cursor position, so pet mode and eye-following only work on X11. Cinnamon, MATE, Xfce and KDE on X11 support them fully.
+- **Pop!_OS:** 22.04 (GNOME on X11) supports everything. The tray icon needs `gir1.2-ayatanaappindicator3-0.1`. On 24.04 with COSMIC, which is Wayland only, the Wayland limits above apply.
 - **AQI** here is calculated from current PM readings. It isn't the official 24-hour average, so treat it as an at-a-glance guide.
 - **Public sensor coverage** varies a lot. Some cities have dozens of sensors within a kilometer, while other areas have none for hundreds of km. The finder shows the distance so you can judge.
 - The Robonomics RoSeMAN API is the one sensors.social uses, but it has no documentation and may change.
@@ -118,7 +119,7 @@ python3 run.py                      # run from the checkout
 python3 tools/render_previews.py    # regenerate docs/ screenshots (needs a display)
 ```
 
-The code is split into three modules:
+The code is split into four modules:
 - `altruist_bot/sources.py`: data sources, AQI, discovery and geocoding
 - `robot.py`: the Cairo robot
 - `app.py`: the window, panel, menus and dialogs
