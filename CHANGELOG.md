@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- About 20 idle actions chosen by mood and time of day, with eye saccades, blink variety, a spring-physics antenna and particles (notes, confetti, puffs, z's).
+- Poke reactions (giggle, wobble, surprise, spin, dizzy), plus a startle on AQI jumps and a celebration when the air recovers.
+- Eyes and head follow the cursor when it's near. Optional pet mode walks the robot to the cursor (X11).
+- Speech-bubble tips from live data.
+- Day/night mode using the sun's position at your location: sleepy at night, wakes up in the morning.
+- Hover buttons to minimize (floating head showing the AQI) and hide (it keeps watching and returns on alerts).
+- Tray icon with the AQI number in color (XApp or Ayatana AppIndicator).
+- Single instance: launching again shows the hidden robot.
+
 ## 0.1.0 (unreleased)
 
 First public version.

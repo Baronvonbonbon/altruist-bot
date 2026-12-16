@@ -14,8 +14,14 @@ It works with:
 
 ![A Sensor.Community station and a Robonomics sensor](docs/networks.png)
 
+<details><summary>All the animations</summary>
+
+![Idle actions, reactions, night, cursor tracking, walking and mini mode](docs/actions.png)
+</details>
+
 ## Features
 
+- **A robot with a life of its own.** About 20 idle actions are chosen at random from a pool that depends on the mood: waving, hopping, spinning, dancing, stretching, yawning, foot tapping, head scratching, peeking and antenna twirls. When the air is bad it sighs, sneezes and has coughing fits. Its eyes wander and blink (single, double or slow), and its antenna is springy.
 - **Mood robot.** It's happy and waving when the air is good. As things get worse it looks worried, then puts on a mask and coughs, and at Hazardous it shows X eyes on a flashing screen.
   - It shivers with a frost cap below 0 °C and sweats above 29 °C.
   - The chest equalizer bounces with the noise level, and sound waves appear above 60 dB.
@@ -27,6 +33,11 @@ It works with:
   - Pressure is colored by its 3-hour trend, because sensors report station pressure, not sea-level pressure.
   - WiFi signal is shown as bars.
 - **Find sensors.** On first run it scans your network for devices. Or enter a city or postcode, or use 📍 your location (GeoClue), to list the nearest public sensors from both networks, sorted by distance. It warns you when the nearest one is too far away to reflect your air.
+- **Notices you.** When the cursor comes near, it makes eye contact and leans toward you. **Pet mode** (optional) makes it walk across the screen to wherever your cursor is.
+- **Poke it.** It giggles, wobbles, jumps or spins. Poke it too fast and it gets dizzy. It's startled when the AQI jumps and throws a confetti celebration when the air recovers.
+- **Speech bubbles** with short tips from your data, for example "PM2.5 is rising...", "Pressure dropping. Storm?" or "Great air! Open a window?".
+- **Day and night.** After sunset at your location it gets sleepy: dimmer colors, a moon and stars, slow blinks and dozing. It wakes up with a stretch in the morning.
+- **Minimize, hide and tray.** Minimize it to a small floating head that shows the AQI number. Hide it completely and it keeps watching, then pops back on any alert. A tray icon shows the AQI in color (XApp on Cinnamon, MATE and Xfce; AppIndicator elsewhere).
 - **Alerts.** A desktop notification and a red "!" when AQI or noise crosses your threshold, or when a sensor goes offline.
 - **Desktop widget behavior.**
   - Frameless and transparent. Drag it anywhere.
@@ -72,16 +83,22 @@ On first launch the robot asks for a sensor. The finder scans your local network
 
 | Action | Result |
 |---|---|
+| Hover | Shows **–** (minimize) and **×** (hide) buttons |
+| Click the robot | Poke it |
+| Click the mini head | Expand again |
 | Drag | Move the widget |
 | Scroll | Next / previous sensor |
 | Double-click | Open the sensor's web page or map |
-| Right-click | Menu: sensors, find, refresh, size, compact mode, on top, autostart, settings |
+| Right-click | Menu: sensors, minimize/hide, find, refresh, size, details panel, Behavior (eyes follow cursor, pet mode, speech bubbles, day/night, tray icon), on top, autostart, settings |
+| Tray icon | Click to show or hide the robot; right-click for the menu |
+
+Only one copy runs at a time. Launching Altruist Bot again brings a hidden robot back.
 
 Settings are in `~/.config/altruist-bot/config.json`. History is in `~/.local/share/altruist-bot/`.
 
 ## Notes and limits
 
-- **Wayland:** the robot works, but GNOME on Wayland ignores "always on top" and "show on all workspaces". Cinnamon, MATE, Xfce and KDE on X11 support them fully.
+- **Wayland:** the robot works, but GNOME on Wayland ignores "always on top" and "show on all workspaces". Wayland doesn't let apps move their own windows or read the global cursor position, so pet mode and eye-following only work on X11. Cinnamon, MATE, Xfce and KDE on X11 support them fully.
 - **AQI** here is calculated from current PM readings. It isn't the official 24-hour average, so treat it as an at-a-glance guide.
 - **Public sensor coverage** varies a lot. Some cities have dozens of sensors within a kilometer, while other areas have none for hundreds of km. The finder shows the distance so you can judge.
 - The Robonomics RoSeMAN API is the one sensors.social uses, but it has no documentation and may change.
@@ -105,6 +122,7 @@ The code is split into three modules:
 - `altruist_bot/sources.py`: data sources, AQI, discovery and geocoding
 - `robot.py`: the Cairo robot
 - `app.py`: the window, panel, menus and dialogs
+- `tray.py`: the optional tray icon
 
 ## License
 

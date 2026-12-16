@@ -47,6 +47,8 @@ for i in range(90):
     v["aqi"] = sources.compute_aqi(v["pm25"], v["pm10"])
     hist.append((now - 3 * 3600 + i * 120, v))
 w.history[w.src.key] = hist
+w.night = False
+w.update_night = lambda force=False: None
 
 cases = [("good", dict(base, pm25=3, pm10=6)),
          ("moderate", dict(base, pm25=20, pm10=30)),
@@ -61,10 +63,10 @@ for i, (name, v) in enumerate(cases):
     v["aqi"] = sources.compute_aqi(v["pm25"], v["pm10"])
     w.vals, w.last_ok, w.fails = v, now - 12, 0
     w.robot = app.Robot()
+    w.robot.next_action = 1e9          # deterministic: no random idle actions
     st = w.robot_state()
     for k in range(80):
-        w.robot.step(k * 0.05, 0.05, st)
-    w.t0 = time.monotonic() - 2.0
+        w.robot.step(0.05, st)
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     w.on_draw(None, cairo.Context(surf))
     surf.write_to_png(os.path.join(out, f"mood-{name}.png"))
